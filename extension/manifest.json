@@ -11,7 +11,7 @@
     "contextMenus"
   ],
   "host_permissions": [
-    "http://localhost:3000/*",
+    "https://caawiye-ai.onrender.com/*",
     "https://*/*",
     "http://*/*"
   ],

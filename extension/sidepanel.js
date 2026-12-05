@@ -3,7 +3,7 @@
    Smart Webpage + YouTube + Selection Reader, Memory, & Safe Markdown UI
    ========================================================================= */
 
-const API_BASE = "http://localhost:3000";
+const API_BASE = "https://caawiye-ai.onrender.com";
 const API_CHAT_URL = `${API_BASE}/api/chat`;
 
 const chat = document.getElementById("chat");
