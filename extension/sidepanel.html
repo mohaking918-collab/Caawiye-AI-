@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Caawiye AI</title>
+  <link rel="stylesheet" href="sidepanel.css" />
+</head>
+<body>
+  <div class="ambient-glow" aria-hidden="true"></div>
+
+  <div class="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="assets/icon-48.png" alt="Caawiye AI" class="logo-img" />
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <h1>Caawiye AI</h1>
+            <span class="badge-pro">v2</span>
+          </div>
+          <p id="serverStatusText" class="brand-sub">
+            <span id="onlineDot" class="online-dot"></span>
+            <span>Smart Browser Assistant</span>
+          </p>
+        </div>
+      </div>
+
+      <button id="clearChat" class="icon-button" title="Nadiifi wada-hadalka" aria-label="Clear chat">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- Active Context Banner -->
+    <div id="pageStatus" class="context-bar" data-state="idle">
+      <span class="context-badge" id="contextBadge">PAGE</span>
+      <span id="contextText" class="context-text">Guji "Akhri" ama calaamadi qoraal bogga dhexdiisa.</span>
+    </div>
+
+    <!-- Chat Area -->
+    <main id="chat" class="chat-area">
+      <section class="welcome">
+        <div class="welcome-orb">
+          <img src="assets/icon-128.png" alt="Caawiye AI" class="welcome-logo" />
+        </div>
+        <h2>Ku soo dhowow Caawiye AI</h2>
+        <p>Akhri bogga, soo koob YouTube, samee Quiz, ama turjun qoraal kasta.</p>
+        <div class="welcome-hints">
+          <span>Tip: Calaamadey qoraal → Right-click → <strong>Caawiye AI</strong></span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Smart Quick Tools -->
+    <section class="tools" aria-label="Quick AI actions">
+      <button class="tool-chip tool-primary" id="readPage" title="Akhri bogga ama YouTube-ka furan">
+        <span class="chip-icon">▤</span> Akhri
+      </button>
+      <button class="tool-chip" data-action="summarize" title="Soo koob nuxurka">
+        <span class="chip-icon">✦</span> Soo koob
+      </button>
+      <button class="tool-chip" data-action="translate" title="U turjun Af-Soomaali">
+        <span class="chip-icon">⇄</span> Turjun
+      </button>
+      <button class="tool-chip" data-action="explain" title="Si fudud u sharax">
+        <span class="chip-icon">?</span> Sharax
+      </button>
+      <button class="tool-chip" data-action="quiz" title="Ka samee 5 su'aalood oo imtixaan ah">
+        <span class="chip-icon">✓</span> Quiz
+      </button>
+      <button class="tool-chip" data-action="email" title="Fikradaada u beddel Email Ingiriisi rasmi ah">
+        <span class="chip-icon">✉</span> Email Qor
+      </button>
+    </section>
+
+    <!-- Composer -->
+    <footer class="composer">
+      <textarea
+        id="question"
+        placeholder="Weydii Caawiye AI, ama ku qor fikrad aad Email ka dhigto..."
+        rows="2"
+      ></textarea>
+
+      <div class="composer-bottom">
+        <span class="powered-by">Powered by Gemini · Memory ON</span>
+        <button id="sendButton" class="send-button" title="Dir fariinta" aria-label="Send message">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13" />
+            <polygon points="22 2 15 22 11 13 2 9 22 2" />
+          </svg>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <script src="sidepanel.js"></script>
+</body>
+</html>
