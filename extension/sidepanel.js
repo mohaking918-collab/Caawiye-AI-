@@ -179,69 +179,109 @@ async function loadHistory() {
   }
 }
 
-/* ---- In-Page Smart Extractor (runs inside active tab) ---- */
-async function extractTabContext() {
+/* ---- In-Page Smart Extractor (100% synchronous for reliable executeScript) ---- */
+function extractTabContext() {
   const isYouTube = location.hostname.includes("youtube.com") && location.pathname.includes("/watch");
   const selectionText = window.getSelection()?.toString().trim().slice(0, 12000) || "";
 
   if (isYouTube) {
     let transcript = "";
-    try {
-      const html = document.documentElement.innerHTML;
-      const match = html.match(/"captionTracks":(\[.*?\])/);
-      if (match) {
-        const tracks = JSON.parse(match[1]);
-        const track = tracks.find((t) => t.languageCode === "en") || tracks[0];
-        if (track?.baseUrl) {
-          const res = await fetch(`${track.baseUrl}&fmt=json3`);
-          const data = await res.json();
-          transcript = (data.events || [])
-            .map((e) => (e.segs || []).map((s) => s.utf8).join(""))
-            .join(" ")
-            .replace(/\s+/g, " ")
-            .trim();
-        }
-      }
-    } catch {
-      // Fallback to description if transcript unavailable
+    let captionUrl = "";
+
+    // 1) Read open transcript panel if present
+    const segs = Array.from(document.querySelectorAll("ytd-transcript-segment-renderer .segment-text"));
+    if (segs.length > 0) {
+      transcript = segs.map((el) => el.textContent.trim()).join(" ");
     }
 
+    // 2) Extract captionTracks URL from page HTML if available
+    if (!transcript) {
+      try {
+        const html = document.documentElement.innerHTML;
+        const marker = '"captionTracks":[';
+        const start = html.indexOf(marker);
+        if (start !== -1) {
+          const arrStart = start + '"captionTracks":'.length;
+          let depth = 0;
+          let inStr = false;
+          let esc = false;
+          let end = -1;
+          for (let i = arrStart; i < html.length; i++) {
+            const ch = html[i];
+            if (esc) { esc = false; continue; }
+            if (ch === "\\") { esc = true; continue; }
+            if (ch === '"') { inStr = !inStr; continue; }
+            if (inStr) continue;
+            if (ch === "[") depth++;
+            else if (ch === "]") {
+              depth--;
+              if (depth === 0) { end = i + 1; break; }
+            }
+          }
+          if (end !== -1) {
+            const tracks = JSON.parse(html.slice(arrStart, end));
+            const track = tracks.find((t) => t.languageCode === "en") || tracks[0];
+            if (track?.baseUrl) captionUrl = track.baseUrl;
+          }
+        }
+      } catch {
+        // Ignore parse error
+      }
+    }
+
+    const title = (
+      document.querySelector("h1.ytd-watch-metadata yt-formatted-string")?.textContent ||
+      document.title.replace(" - YouTube", "")
+    ).trim();
+    const channel = document.querySelector("#channel-name a")?.textContent?.trim() || "";
     const descEl = document.querySelector("#description-inline-expander, #description");
-    const desc = descEl ? descEl.innerText.slice(0, 3000) : "";
-    const content = transcript
-      ? `YouTube Video Transcript:\n${transcript.slice(0, 22000)}`
-      : `YouTube Video Description:\n${desc}`;
+    const metaDesc = document.querySelector('meta[name="description"]')?.getAttribute("content") || "";
+    const desc = (descEl?.innerText || metaDesc || "").trim().slice(0, 4000);
+
+    const parts = [`YouTube Title: ${title}`];
+    if (channel) parts.push(`Channel: ${channel}`);
+    if (transcript) {
+      parts.push(`Transcript:\n${transcript.slice(0, 22000)}`);
+    } else if (desc) {
+      parts.push(`Description:\n${desc}`);
+    }
 
     return {
-      title: document.title.replace(" - YouTube", ""),
+      title,
       url: location.href,
       selectionText,
-      content,
+      content: parts.join("\n\n"),
+      captionUrl,
       sourceType: "youtube",
       hasTranscript: Boolean(transcript),
     };
   }
 
-  // Smart Webpage Article Extraction (skip nav/footer/aside clutter)
+  // Smart Webpage Article Extraction (avoid detached innerText bug)
   const mainRoot =
     document.querySelector("article") ||
     document.querySelector("main") ||
-    document.querySelector('[role="main"]') ||
-    document.body;
+    document.querySelector('[role="main"]');
 
-  const clone = mainRoot.cloneNode(true);
-  clone.querySelectorAll("nav, footer, aside, script, style, noscript, iframe").forEach((el) => el.remove());
+  let cleanText = "";
+  if (mainRoot) {
+    const clone = mainRoot.cloneNode(true);
+    clone.querySelectorAll("nav, footer, aside, script, style, noscript, iframe").forEach((el) => el.remove());
+    cleanText = (clone.textContent || "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  }
 
-  const cleanText = (clone.innerText || document.body.innerText || "")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim()
-    .slice(0, 24000);
+  if (cleanText.length < 150) {
+    cleanText = (document.body?.innerText || document.body?.textContent || "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
 
   return {
     title: document.title,
     url: location.href,
     selectionText,
-    content: cleanText,
+    content: cleanText.slice(0, 24000),
+    captionUrl: "",
     sourceType: "webpage",
     hasTranscript: false,
   };
@@ -271,6 +311,30 @@ async function readCurrentPage(force = true) {
 
     const data = results?.[0]?.result;
     if (!data) throw new Error("Xog lagama helin boggan.");
+
+    // Fetch YouTube captions from extension context (bypasses page CSP)
+    if (data.sourceType === "youtube" && !data.hasTranscript && data.captionUrl) {
+      try {
+        const res = await fetch(`${data.captionUrl}&fmt=json3`);
+        if (res.ok) {
+          const raw = await res.text();
+          if (raw.trim().startsWith("{")) {
+            const parsed = JSON.parse(raw);
+            const transcript = (parsed.events || [])
+              .map((e) => (e.segs || []).map((s) => s.utf8).join(""))
+              .join(" ")
+              .replace(/\s+/g, " ")
+              .trim();
+            if (transcript) {
+              data.content += `\n\nTranscript:\n${transcript.slice(0, 22000)}`;
+              data.hasTranscript = true;
+            }
+          }
+        }
+      } catch {
+        // Keep title + description fallback
+      }
+    }
 
     pageContext = data;
 
