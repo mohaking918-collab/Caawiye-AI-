@@ -341,8 +341,8 @@ async function readCurrentPage(force = true) {
     if (data.sourceType === "youtube") {
       setContextBanner(
         "youtube",
-        data.hasTranscript ? "YT + TEXT" : "YOUTUBE",
-        data.title || "YouTube Video"
+        "YT VIDEO",
+        `${data.title || "YouTube Video"} (diyaar)`
       );
     } else if (data.selectionText) {
       setContextBanner("ready", "SELECTED", `${data.title} (qoraal la xushay)`);
